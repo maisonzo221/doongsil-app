@@ -25,7 +25,7 @@ const PERIODS: StatPeriod[] = ['week', 'month', 'year'];
 const METRIC_TITLE: Record<Props['route']['params']['metric'], string> = {
   distance: '누적 거리',
   swolf: 'SWOLF 추이',
-  strokes: '스트로크 효율',
+  strokes: '레인당 스트로크',
   averages: '내 평균 기록',
 };
 
@@ -50,7 +50,7 @@ export default function StatDetailScreen({ route, navigation }: Props) {
       }
       case 'strokes': {
         const v = strokesPer25m(records);
-        return v != null ? `25m당 ${Math.round(v)}회` : '-';
+        return v != null ? `${Math.round(v)}회 (25m 기준)` : '-';
       }
       case 'averages':
         return null;

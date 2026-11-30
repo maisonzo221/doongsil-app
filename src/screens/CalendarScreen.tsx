@@ -244,8 +244,8 @@ export default function CalendarScreen({ navigation }: Props) {
             onPress={() => navigation.navigate('StatDetail', { metric: 'swolf', allRecords: records })}
           />
           <StatTile
-            label="스트로크 효율"
-            value={strokeCount != null ? `25m당 ${Math.round(strokeCount)}회` : '-'}
+            label="레인당 스트로크"
+            value={strokeCount != null ? `${Math.round(strokeCount)}회` : '-'}
             onPress={() => navigation.navigate('StatDetail', { metric: 'strokes', allRecords: records })}
           />
           <StatTile
