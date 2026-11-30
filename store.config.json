@@ -1,7 +1,7 @@
 {
   "configVersion": 0,
   "apple": {
-    "version": "1.0",
+    "version": "1.0.1",
     "copyright": "2026 둥실",
     "release": {
       "automaticRelease": false
@@ -28,7 +28,7 @@
           "스윔"
         ],
         "promoText": "오늘 물속에서 어땠는지, 숫자보다 느낌으로 남기는 수영 다이어리. 전국 공공 수영장 정보와 수영 친구들까지 한 곳에서.",
-        "releaseNotes": "둥실의 첫 출시예요. 수영 기록 캘린더, 곰 꾸미기와 미션, 전국 수영장 찾기, 수친·수톡을 만나보세요.",
+        "releaseNotes": "- 연락처로 친구 찾기를 고쳤어요. 수친 탭에서 내 전화번호를 등록하면 친구가 나를 찾을 수 있어요.\n- SWOLF를 쉬는 시간을 뺀 레인별 기록으로 계산해요.\n- 스트로크 효율을 25m당 횟수로 보여줘요.\n- 신규·폐업 수영장 정보가 매달 자동으로 갱신돼요.",
         "supportUrl": "https://maisonzo221.github.io/doongsil-app/support.html",
         "privacyPolicyUrl": "https://maisonzo221.github.io/doongsil-app/privacy.html"
       }
