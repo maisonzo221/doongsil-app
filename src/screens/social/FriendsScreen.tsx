@@ -33,6 +33,8 @@ import {
 import { getCurrentUser, syncContacts, updateNicknames, UserProfile } from '../../storage/auth';
 import { toggleFavoriteFriend, useFavoriteFriendIds } from '../../storage/favoriteFriends';
 import { AddFriendIcon, ChevronIcon, GearIcon, SearchIcon, StarIcon } from '../../components/icons/TabIcons';
+import PhoneRegisterCard from '../../components/PhoneRegisterCard';
+import { track } from '../../services/analytics';
 
 type Props = NativeStackScreenProps<FriendsStackParamList, 'FriendsHome'>;
 
@@ -170,6 +172,9 @@ export default function FriendsScreen({ navigation, route }: Props) {
         setLoadingContacts(true);
         try {
           setMatched(await findRegisteredContacts());
+        } catch {
+          track('contacts_match_failed');
+          Alert.alert('찾기 실패', '연락처에서 가입자를 찾지 못했어요. 인터넷 연결을 확인하고 "다시 찾기"를 눌러주세요.');
         } finally {
           setLoadingContacts(false);
         }
@@ -188,6 +193,9 @@ export default function FriendsScreen({ navigation, route }: Props) {
       setContactsPermissionGranted(true);
       const results = await findRegisteredContacts();
       setMatched(results);
+    } catch {
+      track('contacts_match_failed');
+      Alert.alert('찾기 실패', '연락처에서 가입자를 찾지 못했어요. 인터넷 연결을 확인하고 다시 눌러주세요.');
     } finally {
       setLoadingContacts(false);
     }
@@ -352,6 +360,9 @@ export default function FriendsScreen({ navigation, route }: Props) {
             </View>
           ) : (
             <>
+              {me && me.provider === 'apple' && !me.phoneE164 && (
+                <PhoneRegisterCard onSaved={(e164) => setMe((prev) => (prev ? { ...prev, phoneE164: e164 } : prev))} />
+              )}
               <SectionList
                 sections={sections}
                 keyExtractor={(f) => f.id}
@@ -475,6 +486,9 @@ export default function FriendsScreen({ navigation, route }: Props) {
               <Text style={styles.modalTitle}>수친 추가</Text>
 
               <Text style={styles.sectionLabel}>연락처에서 찾기</Text>
+              {me && me.provider === 'apple' && !me.phoneE164 && (
+                <PhoneRegisterCard onSaved={(e164) => setMe((prev) => (prev ? { ...prev, phoneE164: e164 } : prev))} />
+              )}
               {loadingContacts && matched.length === 0 && (
                 <View style={styles.loadingRow}>
                   <ActivityIndicator color={colors.primary} />
@@ -492,8 +506,8 @@ export default function FriendsScreen({ navigation, route }: Props) {
 
               {contactsPermissionGranted && !loadingContacts && matched.length === 0 && (
                 <Text style={styles.matchEmpty}>
-                  연락처 중 둥실에 가입한 사람이 아직 없어요. 상대방도 설정에서 전화번호를
-                  등록해야 찾을 수 있어요.
+                  연락처 중 전화번호를 등록한 둥실 가입자가 아직 없어요. 상대방이 수친 탭 오른쪽 위
+                  ⚙ 설정 → 전화번호에서 번호를 등록해야 찾을 수 있어요. 급하면 아래 "가입 코드로 추가"를 써보세요.
                 </Text>
               )}
               {matched.map((c) => {

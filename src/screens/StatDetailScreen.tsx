@@ -12,7 +12,7 @@ import {
   StatPeriod,
   avgCalories,
   avgPaceSecPer100m,
-  avgStrokeCount,
+  strokesPer25m,
   avgSwolf,
   recordsInPeriod,
   totalDistanceMeters,
@@ -49,8 +49,8 @@ export default function StatDetailScreen({ route, navigation }: Props) {
         return v != null ? `${Math.round(v)}` : '-';
       }
       case 'strokes': {
-        const v = avgStrokeCount(records);
-        return v != null ? `평균 ${Math.round(v)}회` : '-';
+        const v = strokesPer25m(records);
+        return v != null ? `25m당 ${Math.round(v)}회` : '-';
       }
       case 'averages':
         return null;

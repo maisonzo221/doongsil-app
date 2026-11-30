@@ -4,13 +4,14 @@ import {
   requestAuthorization,
   queryWorkoutSamples,
   queryStatisticsForQuantity,
+  queryQuantitySamples,
   isHealthDataAvailableAsync,
   WorkoutActivityType,
   type ObjectTypeIdentifier,
   type Quantity,
 } from '@kingstinct/react-native-healthkit';
 import { Stroke } from '../types';
-import { computePaceSecPer100m, estimateSwolf } from '../utils/pace';
+import { computePaceSecPer100m, estimateSwolf, swolfFromLaps, type LapSample } from '../utils/pace';
 import { addRecord, getAllRecords, updateRecord } from '../storage/records';
 
 export interface HealthImportResult {
@@ -101,6 +102,7 @@ async function summarizeWorkouts(workouts: readonly any[]): Promise<HealthImport
   let minutes = 0;
   let calories = 0;
   let strokeCount = 0;
+  const laps: LapSample[] = [];
   let hrSum = 0;
   let hrN = 0;
   for (const workout of workouts) {
@@ -128,17 +130,33 @@ async function summarizeWorkouts(workouts: readonly any[]): Promise<HealthImport
     } catch {
       // 스트로크 수를 못 읽어도 기록은 만든다.
     }
+    try {
+      // 애플워치는 레인(한 번 가는 구간)마다 (시작·끝 시각, 스트로크 수) 기록을 남긴다. 쉬는 시간이 빠진 SWOLF 계산에 쓴다.
+      const lapSamples = await queryQuantitySamples('HKQuantityTypeIdentifierSwimmingStrokeCount', {
+        filter: { workout },
+        unit: 'count',
+        limit: 0,
+        ascending: true,
+      });
+      for (const l of lapSamples) {
+        laps.push({ seconds: (l.endDate.getTime() - l.startDate.getTime()) / 1000, strokes: l.quantity });
+      }
+    } catch {
+      // 레인별 기록을 못 읽으면 전체 시간으로 근사한다.
+    }
   }
   const distanceMeters = Math.round(distance);
   const durationMinutes = Math.round(minutes);
-  const strokes = Math.round(strokeCount);
+  const lapStrokes = laps.reduce((sum, l) => sum + l.strokes, 0);
+  const strokes = Math.round(strokeCount || lapStrokes);
   return {
     distanceMeters,
     durationMinutes,
     calories: Math.round(calories),
     avgHeartRate: hrN > 0 ? Math.round(hrSum / hrN) : 0,
     avgPaceSecPer100m: computePaceSecPer100m(distanceMeters, durationMinutes),
-    swolf: estimateSwolf(distanceMeters, durationMinutes, strokes),
+    // 레인별 기록이 있으면 그걸로(휴식 시간 제외), 없으면 전체 시간으로 근사한다.
+    swolf: swolfFromLaps(laps) ?? estimateSwolf(distanceMeters, durationMinutes, strokes),
     strokeCount: strokes || undefined,
     strokes: strokesOf(workouts),
   };
@@ -177,6 +195,9 @@ function dateToLocalString(d: Date): string {
 const LAST_SYNC_KEY = '@doongsil/health/lastSwimSync';
 // 워치가 늦게 동기화되거나 같은 날 운동이 더 추가될 수 있어서, 다시 훑을 때 며칠 전부터 본다.
 const RESCAN_DAYS = 3;
+// SWOLF 계산 방식을 바꿨을 때(레인별 기록·휴식 시간 제외) 올린다. 값이 다르면 지금까지의 건강 앱 기록을 한 번 전부 다시 계산한다.
+const STATS_VERSION = '2';
+const STATS_VERSION_KEY = '@doongsil/health/swimStatsVersion';
 
 /** 애플워치(건강 앱)의 수영 운동을 둥실 기록으로 가져온다. 캘린더를 열 때마다 불러서,
  * 워치로 방금 한 수영도 기록·미션(횟수·누적 거리·영법)에 바로 반영된다.
@@ -190,7 +211,8 @@ export async function syncHealthSwims(): Promise<void> {
   const granted = await requestHealthAuthorization();
   if (!granted) return;
 
-  const lastSync = await AsyncStorage.getItem(LAST_SYNC_KEY);
+  const statsVersion = await AsyncStorage.getItem(STATS_VERSION_KEY);
+  const lastSync = statsVersion === STATS_VERSION ? await AsyncStorage.getItem(LAST_SYNC_KEY) : null;
   const from = lastSync ? new Date(new Date(lastSync).getTime() - RESCAN_DAYS * 24 * 60 * 60 * 1000) : null;
   const workouts = await queryWorkoutSamples({
     filter: from
@@ -231,6 +253,7 @@ export async function syncHealthSwims(): Promise<void> {
     }
   }
   await AsyncStorage.setItem(LAST_SYNC_KEY, new Date().toISOString());
+  await AsyncStorage.setItem(STATS_VERSION_KEY, STATS_VERSION);
 }
 
 async function fetchDayActivity(dateString: string): Promise<TodayActivitySummary> {

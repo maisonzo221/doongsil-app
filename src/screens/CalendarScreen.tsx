@@ -27,7 +27,7 @@ import {
 } from '../services/appleHealth';
 import { computeStreak } from '../utils/streak';
 import { monthlySummary, totalDistanceLabel } from '../utils/summary';
-import { avgPaceSecPer100m, avgStrokeCount, avgSwolf, totalDistanceMeters } from '../utils/stats';
+import { avgPaceSecPer100m, avgSwolf, strokesPer25m, totalDistanceMeters } from '../utils/stats';
 import { formatPace } from '../utils/pace';
 import { currentYearMonth, formatMonthLabel, formatDateLabel, todayString } from '../utils/date';
 import { CalendarStackParamList } from '../navigation/types';
@@ -123,7 +123,7 @@ export default function CalendarScreen({ navigation }: Props) {
 
   const totalDistance = useMemo(() => totalDistanceMeters(records), [records]);
   const swolf = useMemo(() => avgSwolf(records), [records]);
-  const strokeCount = useMemo(() => avgStrokeCount(records), [records]);
+  const strokeCount = useMemo(() => strokesPer25m(records), [records]);
   const pace = useMemo(() => avgPaceSecPer100m(records), [records]);
 
   return (
@@ -245,7 +245,7 @@ export default function CalendarScreen({ navigation }: Props) {
           />
           <StatTile
             label="스트로크 효율"
-            value={strokeCount != null ? `평균 ${Math.round(strokeCount)}회` : '-'}
+            value={strokeCount != null ? `25m당 ${Math.round(strokeCount)}회` : '-'}
             onPress={() => navigation.navigate('StatDetail', { metric: 'strokes', allRecords: records })}
           />
           <StatTile

@@ -116,7 +116,9 @@ export async function findRegisteredContacts(): Promise<MatchedContact[]> {
   const { data: matches, error } = await supabase.rpc('find_registered_contacts', {
     phones: Array.from(phoneToName.keys()),
   });
-  if (error || !matches) return [];
+  // 조회 자체가 실패한 것(서버 오류·네트워크)은 "가입자가 없음"과 다르다 — 빈 목록으로 삼키지 않고 알려서 화면이 안내하게 한다.
+  if (error) throw error;
+  if (!matches) return [];
 
   return (matches as any[]).map((m) => ({
     id: m.id,

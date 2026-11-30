@@ -22,6 +22,8 @@ export type AnalyticsEvent =
   | 'comment_added'
   | 'message_sent'
   | 'friend_added'
+  | 'phone_registered'
+  | 'contacts_match_failed'
   | 'report_submitted'
   | 'user_blocked'
   | 'teaching_video_opened';
