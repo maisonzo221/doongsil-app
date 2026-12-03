@@ -49,7 +49,19 @@ function loadKey() {
   return '';
 }
 
-const KEY = loadKey();
+// data.go.kr은 인증키를 "Encoding"(%2B 같은 퍼센트 코드가 들어 있음)과 "Decoding" 두 가지로 보여준다. 이 스크립트는 요청을 만들 때
+// 키를 한 번 더 인코딩하므로 Decoding 키가 맞는데, Encoding 키를 넣어도 동작하도록 퍼센트 코드가 보이면 먼저 풀어 준다.
+function normalizeKey(k) {
+  if (/%[0-9A-Fa-f]{2}/.test(k)) {
+    try {
+      return decodeURIComponent(k);
+    } catch {
+      return k;
+    }
+  }
+  return k;
+}
+const KEY = normalizeKey(loadKey());
 if (!KEY) {
   console.error(
     '❌ 인증키(EXPO_PUBLIC_POOL_DATA_API_KEY)를 찾지 못했어요. 아래 중 하나로 해결할 수 있어요.\n' +
