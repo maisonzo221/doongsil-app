@@ -52,6 +52,7 @@ function loadKey() {
 // data.go.kr은 인증키를 "Encoding"(%2B 같은 퍼센트 코드가 들어 있음)과 "Decoding" 두 가지로 보여준다. 이 스크립트는 요청을 만들 때
 // 키를 한 번 더 인코딩하므로 Decoding 키가 맞는데, Encoding 키를 넣어도 동작하도록 퍼센트 코드가 보이면 먼저 풀어 준다.
 function normalizeKey(k) {
+  k = k.trim().replace(/^['"]+|['"]+$/g, '').trim(); // 붙여넣을 때 딸려온 따옴표·공백 제거
   if (/%[0-9A-Fa-f]{2}/.test(k)) {
     try {
       return decodeURIComponent(k);
@@ -70,6 +71,12 @@ if (!KEY) {
   );
   process.exit(1);
 }
+
+// 키 값은 절대 출력하지 않고, 모양만 알려 준다(Actions 로그에서 어디가 틀렸는지 찾기 위해).
+console.log(
+  `인증키 확인: 길이 ${KEY.length}자 · 퍼센트코드(%) ${/%/.test(KEY) ? '있음' : '없음'} · 공백/줄바꿈 ${/\s/.test(KEY) ? '있음' : '없음'} · ` +
+    `영문·숫자만 ${/^[A-Za-z0-9]+$/.test(KEY) ? '예' : '아니오(+ / = 등 포함)'}`
+);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
